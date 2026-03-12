@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APPLE CO. | interactive store</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f5f5f7;
+        }
+
+        /* hidden admin access (only visible to those who know) */
+        .admin-secret {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            background: transparent;
+            z-index: 9999;
+            cursor: pointer;
+            opacity: 0.1;
+            transition: opacity 0.3s;
+        }
+        .admin-secret:hover {
+            opacity: 0.5;
+        }
+
+        /* admin login modal */
+        .admin-login-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        .admin-login-box {
+            background: white;
+            border-radius: 36px;
+            padding: 2.5rem;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 30px 50px rgba(0,0,0,0.3);
+        }
+        .admin-login-box h2 {
+            margin-bottom: 1.5rem;
+            color: #1d1d1f;
+        }
+        .admin-login-box input {
+            width: 100%;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 60px;
+            border: 1px solid #d0d0db;
+            font-size: 1rem;
+        }
+        .admin-login-box button {
+            background: #1d1d1f;
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 60px;
+            width: 100%;
+            margin-top: 1rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .admin-login-box button:hover {
+            background: #af52de;
+        }
+        .error-message {
+            color: #ff3b30;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        /* admin panel (hidden by default) */
+        .admin-panel {
+            display: none;
+            background: #f5f5f7;
+            min-height: 100vh;
+        }
+
+        /* buyer panel (visible by default) */
+        .buyer-panel {
+            display: block;
+        }
+
+        /* ---------- original buyer styles (condensed) ---------- */
+        .top-bar {
+            background: #ffffff;
+            border-bottom: 1px solid #f0f0f2;
+            padding: 0.8rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .apple-icon { font-size: 2rem; color: #af52de; }
+        .brand-text { font-weight: 500; font-size: 1.5rem; letter-spacing: -0.02em; }
+        .brand-text span { font-weight: 300; color: #6e6e73; }
+        .user-actions { display: flex; gap: 1.8rem; font-size: 1.2rem; }
+        .user-actions i { cursor: pointer; transition: color 0.2s; }
+        .user-actions i:hover { color: #af52de; }
+        .wishlist-active { color: #ff3b30 !important; }
+
+        .category-nav {
+            background: #ffffff;
+            padding: 0.7rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            border-bottom: 1px solid #eaeaf0;
+        }
+        .category-nav a {
+            text-decoration: none;
+            color: #1d1d1f;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .category-nav a:hover { color: #af52de; }
+        .category-nav a.active { color: #af52de; border-bottom: 2px solid #af52de; }
+
+        .hero {
+            background: linear-gradient(145deg, #f6f6fa 0%, #ffffff 80%);
+            padding: 2rem 2rem 1rem;
+            text-align: center;
+        }
+        .hero h1 { font-size: 2.8rem; font-weight: 600; }
+        .hero .tagline { font-size: 1.3rem; color: #515154; }
+
+        .products-section { max-width: 1280px; margin: 2rem auto 3rem; padding: 0 2rem; }
+        .section-intro { display: flex; justify-content: space-between; margin-bottom: 1.5rem; }
+        .section-intro h2 { font-weight: 500; font-size: 1.9rem; }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem 1.2rem;
+        }
+        .product-card {
+            background: white;
+            border-radius: 22px;
+            padding: 1.8rem 1rem 1.4rem;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.02);
+            border: 1px solid #f3f3f7;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: 0.25s;
+            position: relative;
+        }
+        .product-card.out-of-stock {
+            opacity: 0.6;
+            background: #f1f1f4;
+        }
+        .product-card.out-of-stock::after {
+            content: "OUT OF STOCK";
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-10deg);
+            background: #ff3b30;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            z-index: 10;
+        }
+        .product-card.out-of-stock .btn-buy {
+            pointer-events: none;
+            background: #ccc;
+            border-color: #bbb;
+            color: #666;
+        }
+        .product-icon { font-size: 3.6rem; margin-bottom: 1rem; }
+        .product-title { font-size: 1.35rem; font-weight: 500; }
+        .product-desc { color: #6e6e73; font-size: 0.85rem; margin-bottom: 1rem; }
+        .price { font-size: 1.6rem; font-weight: 500; margin: 0.5rem 0 0.8rem; }
+        .price small { font-size: 1rem; font-weight: 300; color: #8e8e98; }
+        .btn-buy {
+            background: #af52de10;
+            border: 1px solid #d9d1e9;
+            padding: 0.5rem 1.4rem;
+            border-radius: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .product-card:hover .btn-buy {
+            background: #af52de;
+            color: white;
+        }
+
+        .charger-highlight {
+            margin-top: 3.5rem;
+            background: #f7f5fc;
+            border-radius: 36px;
+            padding: 2rem 2.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .charger-grid { display: flex; gap: 2rem; flex-wrap: wrap; }
+        .charger-item {
+            background: white;
+            border-radius: 30px;
+            padding: 1.2rem 1.8rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid #f0eaff;
+            cursor: pointer;
+        }
+        .footer {
+            margin-top: 4rem;
+            background: #ffffff;
+            border-top: 1px solid #eaeaf0;
+            padding: 2rem;
+            text-align: center;
+            color: #6e6e73;
+        }
+        /* modals */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: white;
+            border-radius: 36px;
+            padding: 2.5rem;
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+        }
+        .close-modal {
+            position: absolute;
+            top:1.2rem; right:1.5rem;
+            font-size:1.8rem;
+            cursor:pointer;
+            color:#8e8e98;
+        }
+
+        /* ---------- ADMIN PANEL STYLES (hidden from customers) ---------- */
+        .admin-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .admin-header h1 {
+            font-size: 2.2rem;
+            font-weight: 500;
+            color: #1d1d1f;
+        }
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            border: 1px solid #eaeaf0;
+        }
+        .stat-card h3 {
+            color: #6e6e73;
+            font-size: 1rem;
+            font-weight: 400;
+            margin-bottom: 0.5rem;
+        }
+        .stat-card .stat-value {
+            font-size: 2.5rem;
+            font-weight: 500;
+            color: #1d1d1f;
+        }
+        .admin-section {
+            background: white;
+            border-radius: 36px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #eaeaf0;
+        }
+        .admin-section h2 {
+            font-weight: 500;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .admin-product-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .admin-product-table th {
+            text-align: left;
+            padding: 1rem 0.5rem;
+            color: #6e6e73;
+            font-weight: 400;
+            border-bottom: 1px solid #efeff1;
+        }
+        .admin-product-table td {
+            padding: 1rem 0.5rem;
+            border-bottom: 1px solid #f5f5f7;
+        }
+        .stock-badge {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 0.3rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .stock-badge.out {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .admin-btn {
+            background: #af52de10;
+            border: 1px solid #d9d1e9;
+            padding: 0.4rem 1rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        .admin-btn:hover {
+            background: #af52de;
+            color: white;
+        }
+        .admin-btn.small {
+            padding: 0.2rem 1rem;
+            font-size: 0.8rem;
+        }
+        .order-item {
+            background: #f9f9fb;
+            border-radius: 20px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border: 1px solid #efeff1;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.8rem;
+        }
+        .add-product-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            background: #f9f9fb;
+            padding: 1.5rem;
+            border-radius: 28px;
+            margin-top: 1rem;
+        }
+        .add-product-form input, .add-product-form select {
+            padding: 0.8rem 1rem;
+            border-radius: 60px;
+            border: 1px solid #d0d0db;
+        }
+        .add-product-form button {
+            background: #1d1d1f;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 0.8rem;
+            cursor: pointer;
+        }
+        .logout-btn {
+            background: #ff3b30;
+            color: white;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- SECRET ADMIN ACCESS (invisible to customers) -->
+    <div class="admin-secret" id="secretAdminTrigger" title="Admin access (double-click)"></div>
+
+    <!-- ADMIN LOGIN MODAL -->
+    <div class="admin-login-modal" id="adminLoginModal">
+        <div class="admin-login-box">
+            <h2><i class="fas fa-lock" style="color:#af52de;"></i> Admin Login</h2>
+            <input type="password" id="adminPassword" placeholder="Enter password" value="">
+            <div class="error-message" id="loginError">Incorrect password</div>
+            <button id="adminLoginBtn">Access Dashboard</button>
+            <button id="cancelLoginBtn" style="background: #6e6e73; margin-top: 0.5rem;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- BUYER PANEL (visible to customers) -->
+    <div class="buyer-panel" id="buyerPanel">
+        <!-- header / top bar -->
+        <div class="top-bar">
+            <div class="logo-area" id="homeBtn">
+                <i class="fab fa-apple apple-icon"></i>
+                <div class="brand-text">APPLE <span>CO.</span></div>
+            </div>
+            <div class="user-actions">
+                <i class="far fa-heart" id="wishlistIcon" title="Wishlist"></i>
+                <i class="far fa-user" id="userIcon" title="Account"></i>
+                <i class="fas fa-shopping-bag" id="cartIcon" title="Cart"></i>
+            </div>
+        </div>
+
+        <!-- category nav -->
+        <div class="category-nav">
+            <a data-category="all" class="active"><i class="fas fa-apple"></i> All</a>
+            <a data-category="iphone"><i class="fas fa-mobile-alt"></i> iPhone</a>
+            <a data-category="mac"><i class="fas fa-laptop"></i> MacBook</a>
+            <a data-category="watch"><i class="fas fa-clock"></i> Watch</a>
+            <a data-category="ipad"><i class="fas fa-tablet-alt"></i> iPad</a>
+            <a data-category="airpods"><i class="fas fa-headphones"></i> AirPods</a>
+            <a data-category="charger"><i class="fas fa-bolt"></i> Chargers</a>
+        </div>
+
+        <!-- hero -->
+        <div class="hero">
+            <h1>everything 🍏 apple. less effort.</h1>
+            <div class="tagline">iPhones, MacBooks, Watches, iPads & more — ready to ship</div>
+        </div>
+
+        <!-- main product grid -->
+        <div class="products-section">
+            <div class="section-intro">
+                <h2>current lineup</h2>
+                <p id="tradeInLink">trade‑in available →</p>
+            </div>
+            <div class="product-grid" id="productGrid"></div>
+
+            <!-- chargers block -->
+            <div class="charger-highlight">
+                <div class="info">
+                    <h3>iPhone chargers & power</h3>
+                    <p>MagSafe, fast charging cubes, genuine Apple USB-C cables.</p>
+                </div>
+                <div class="charger-grid" id="chargerGrid"></div>
+            </div>
+        </div>
+
+        <!-- footer -->
+        <div class="footer">
+            <div class="apple-footer">APPLE CO. — premium Apple reseller</div>
+            <div class="footer-links">
+                <span id="aboutLink">About Us</span>
+                <span id="visionLink">Vision</span>
+                <span id="missionLink">Mission</span>
+                <span id="paymentLink">Payment</span>
+            </div>
+            <div>all products original · 1 year warranty · free delivery</div>
+            <div style="margin-top: 1.2rem;">©️ 2025 APPLE CO. — interactive demo</div>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL (hidden from customers) -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-container">
+            <div class="admin-header">
+                <h1><i class="fas fa-lock" style="color:#af52de;"></i> Admin Dashboard</h1>
+                <button class="logout-btn" id="adminLogoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+
+            <!-- stats -->
+            <div class="admin-stats">
+                <div class="stat-card">
+                    <h3>Total Products</h3>
+                    <div class="stat-value" id="totalProducts">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Out of Stock</h3>
+                    <div class="stat-value" id="outOfStockCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Orders</h3>
+                    <div class="stat-value" id="orderCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Revenue (ZAR)</h3>
+                    <div class="stat-value" id="totalRevenue">R 0</div>
+                </div>
+            </div>
+
+            <!-- manage products -->
+            <div class="admin-section">
+                <h2><i class="fas fa-box"></i> Manage Products / Stock</h2>
+                <table class="admin-product-table">
+                    <thead>
+                        <tr><th>Product</th><th>Category</th><th>Price (ZAR)</th><th>Stock</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="adminProductBody"></tbody>
+                </table>
+
+                <!-- add new product form -->
+                <div class="add-product-form">
+                    <input type="text" id="newName" placeholder="Product name" value="iPhone 16">
+                    <input type="text" id="newDesc" placeholder="Description" value="6.3" A18 chip>
+                    <input type="number" id="newPrice" placeholder="Price ZAR" value="22999">
+                    <select id="newCategory">
+                        <option value="iphone">iPhone</option>
+                        <option value="mac">MacBook</option>
+                        <option value="watch">Watch</option>
+                        <option value="ipad">iPad</option>
+                        <option value="airpods">AirPods</option>
+                        <option value="charger">Charger</option>
+                    </select>
+                    <button id="addProductBtn"><i class="fas fa-plus"></i> Add Product</button>
+                </div>
+            </div>
+
+            <!-- orders -->
+            <div class="admin-section">
+                <h2><i class="fas fa-truck"></i> Recent Orders</h2>
+                <div id="adminOrdersList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS (customer) -->
+    <div class="modal-overlay" id="cartModal"><div class="modal"><span class="close-modal">&times;</span><h2>Your Cart</h2><div id="cartItemsList"></div><div class="cart-total" id="cartTotal">R 0.00</div><button class="checkout-btn" id="cartCheckoutBtn">Checkout</button></div></div>
+    <div class="modal-overlay" id="wishlistModal"><div class="modal"><span class="close-modal">&times;</span><h2>Wishlist</h2><div id="wishlistItemsList"></div></div></div>
+    <div class="modal-overlay" id="paymentModal"><div class="modal"><span class="close-modal">&times;</span><h2>Payment</h2><p>Demo checkout</p><button class="checkout-btn" id="payNowBtn">Complete order</button></div></div>
+    <div class="modal-overlay" id="userModal"><div class="modal"><span class="close-modal">&times;</span><h2>Account</h2><p>Demo sign in</p></div></div>
+    <div class="modal-overlay" id="aboutModal"><div class="modal"><span class="close-modal">&times;</span><h2>About</h2><p>APPLE CO. premium reseller</p></div></div>
+    <div class="modal-overlay" id="visionModal"><div class="modal"><span class="close-modal">&times;</span><h2>Vision</h2><p>Technology enriches life</p></div></div>
+    <div class="modal-overlay" id="missionModal"><div class="modal"><span class="close-modal">&times;</span><h2>Mission</h2><p>Empower through Apple</p></div></div>
+    <div class="modal-overlay" id="tradeInModal"><div class="modal"><span class="close-modal">&times;</span><h2>Trade In</h2><p>Credit for old devices</p></div></div>
+
+    <script>
+        (function() {
+            // ---------- GLOBAL DATA ----------
+            let products = [
+                { id: 'iphone15pro', category: 'iphone', name: 'iPhone 15 Pro', desc: '6.1" Super Retina XDR · A17 Pro', price: 18999, inStock: true },
+                { id: 'macbookair15', category: 'mac', name: 'MacBook Air 15"', desc: 'M2 chip · 8GB · 256GB SSD', price: 24999, inStock: true },
+                { id: 'watch9', category: 'watch', name: 'Apple Watch Series 9', desc: 'GPS + Cellular 45mm', price: 9999, inStock: true },
+                { id: 'ipadpro11', category: 'ipad', name: 'iPad Pro 11"', desc: 'M4 chip · Wi‑Fi + 5G · 256GB', price: 24999, inStock: false },
+                { id: 'airpodspro2', category: 'airpods', name: 'AirPods Pro 2', desc: 'Active Noise Cancellation · USB‑C', price: 4599, inStock: true },
+                { id: 'charger20w', category: 'charger', name: '20W USB-C Charger', desc: 'USB‑C power adapter', price: 399, inStock: true },
+                { id: 'magsafe', category: 'charger', name: 'MagSafe Charger', desc: 'Wireless magnetic', price: 799, inStock: true },
+                { id: '35wdual', category: 'charger', name: '35W Dual USB-C', desc: 'Fast charge two devices', price: 1199, inStock: true },
+                { id: 'cable2m', category: 'charger', name: '2m braided cable', desc: 'USB-C to USB-C', price: 599, inStock: false }
+            ];
+
+            let cart = [];
+            let wishlist = [];
+            let orders = [];
+
+            // Admin password (change this to your desired password)
+            const ADMIN_PASSWORD = "admin123";
+
+            // DOM elements
+            const buyerPanel = document.getElementById('buyerPanel');
+            const adminPanel = document.getElementById('adminPanel');
+            const secretTrigger = document.getElementById('secretAdminTrigger');
+            const adminLoginModal = document.getElementById('adminLoginModal');
+            const adminPassword = document.getElementById('adminPassword');
+            const loginError = document.getElementById('loginError');
+            const adminLoginBtn = document.getElementById('adminLoginBtn');
+            const cancelLoginBtn = document.getElementById('cancelLoginBtn');
+            const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+
+            // Render functions (same as before)
+            function renderBuyerProducts() {
+                let mainProducts = products.filter(p => p.id !== 'magsafe' && p.id !== '35wdual' && p.id !== 'cable2m');
+                let html = '';
+                mainProducts.forEach(p => {
+                    let outOfStockClass = p.inStock ? '' : 'out-of-stock';
+                    html += `<div class="product-card ${outOfStockClass}" data-category="${p.category}" data-id="${p.id}" data-name="${p.name}" data-price="${p.price}">
+                        <i class="fas ${p.category === 'iphone' ? 'fa-mobile-alt' : p.category === 'mac' ? 'fa-laptop' : p.category === 'watch' ? 'fa-clock' : p.category === 'ipad' ? 'fa-tablet-alt' : p.category === 'airpods' ? 'fa-headphones' : 'fa-bolt'} product-icon"></i>
+                        <div class="product-title">${p.name}</div>
+                        <div class="product-desc">${p.desc}</div>
+                        <div class="price">R ${p.price.toLocaleString()} <small>or R ${Math.round(p.price/24)}/mo.</small></div>
+                        <div class="btn-buy add-to-cart"><i class="fas fa-cart-plus"></i> select</div>
+                    </div>`;
+                });
+                document.getElementById('productGrid').innerHTML = html;
+
+                let chargers = products.filter(p => p.category === 'charger' && (p.id === 'magsafe' || p.id === '35wdual' || p.id === 'cable2m'));
+                let chargerHtml = '';
+                chargers.forEach(c => {
+                    chargerHtml += `<div class="charger-item" data-id="${c.id}" data-name="${c.name}" data-price="${c.price}">
+                        <i class="fas ${c.id === 'magsafe' ? 'fa-magnet' : c.id === '35wdual' ? 'fa-bolt' : 'fa-plug'}"></i>
+                        <span>${c.name}</span>
+                        <div class="small-price">R ${c.price}</div>
+                    </div>`;
+                });
+                document.getElementById('chargerGrid').innerHTML = chargerHtml;
+            }
+
+            function renderAdminTable() {
+                let body = '';
+                products.forEach(p => {
+                    body += `<tr>
+                        <td>${p.name}</td>
+                        <td>${p.category}</td>
+                        <td>R ${p.price}</td>
+                        <td><span class="stock-badge ${p.inStock ? '' : 'out'}">${p.inStock ? 'In stock' : 'Out'}</span></td>
+                        <td>
+                            <button class="admin-btn small toggle-stock" data-id="${p.id}">Toggle stock</button>
+                            <button class="admin-btn small delete-product" data-id="${p.id}"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+                document.getElementById('adminProductBody').innerHTML = body;
+
+                document.getElementById('totalProducts').innerText = products.length;
+                document.getElementById('outOfStockCount').innerText = products.filter(p => !p.inStock).length;
+                document.getElementById('orderCount').innerText = orders.length;
+                let revenue = orders.reduce((acc, o) => acc + o.total, 0);
+                document.getElementById('totalRevenue').innerText = 'R ' + revenue.toLocaleString();
+            }
+
+            function renderOrders() {
+                let list = document.getElementById('adminOrdersList');
+                if (orders.length === 0) {
+                    list.innerHTML = '<p style="color:#8e8e98;">No orders yet</p>';
+                    return;
+                }
+                let html = '';
+                orders.slice().reverse().forEach((order, idx) => {
+                    html += `<div class="order-item">
+                        <div class="order-header">
+                            <span>Order #${idx+1}</span>
+                            <span>R ${order.total}</span>
+                        </div>
+                        <div class="order-products">${order.items.map(i => `${i.name} x${i.quantity}`).join(', ')}</div>
+                    </div>`;
+                });
+                list.innerHTML = html;
+            }
+
+            // Secret admin trigger (double-click to open login)
+            secretTrigger.addEventListener('dblclick', () => {
+                adminLoginModal.style.display = 'flex';
+                adminPassword.value = '';
+                loginError.style.display = 'none';
+            });
+
+            // Admin login
+            adminLoginBtn.addEventListener('click', () => {
+                if (adminPassword.value === ADMIN_PASSWORD) {
+                    adminLoginModal.style.display = 'none';
+                    buyerPanel.style.display = 'none';
+                    adminPanel.style.display = 'block';
+                    renderAdminTable();
+                    renderOrders();
+                } else {
+                    loginError.style.display = 'block';
+                }
+            });
+
+            // Cancel login
+            cancelLoginBtn.addEventListener('click', () => {
+                adminLoginModal.style.display = 'none';
+            });
+
+            // Admin logout
+            adminLogoutBtn.addEventListener('click', () => {
+                adminPanel.style.display = 'none';
+                buyerPanel.style.display = 'block';
+            });
+
+            // Close modal if click outside
+            window.addEventListener('click', (e) => {
+                if (e.target === adminLoginModal) {
+                    adminLoginModal.style.display = 'none';
+                }
+            });
+
+            // Add to cart from buyer
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('.add-to-cart')) {
+                    let card = e.target.closest('.product-card');
+                    if (!card) return;
+                    let id = card.dataset.id;
+                    let name = card.dataset.name;
+                    let price = parseFloat(card.dataset.price);
+                    let product = products.find(p => p.id === id);
+                    if (!product || !product.inStock) {
+                        alert('Out of stock');
+                        return;
+                    }
+                    let existing = cart.find(i => i.id === id);
+                    if (existing) existing.quantity++;
+                    else cart.push({ id, name, price, quantity: 1 });
+                    alert(`${name} added`);
+                    updateCartDisplay();
+                }
+                if (e.target.closest('.charger-item')) {
+                    let item = e.target.closest('.charger-item');
+                    let id = item.dataset.id;
+                    let name = item.dataset.name;
+                    let price = parseFloat(item.dataset.price);
+                    let product = products.find(p => p.id === id);
+                    if (!product || !product.inStock) {
+                        alert('Out of stock');
+                        return;
+                    }
+                    let existing = cart.find(i => i.id === id);
+                    if (existing) existing.quantity++;
+                    else cart.push({ id, name, price, quantity: 1 });
+                    alert(`${name} added`);
+                    updateCartDisplay();
+                }
+            });
+
+            // Admin actions
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('.toggle-stock')) {
+                    let id = e.target.closest('.toggle-stock').dataset.id;
+                    let prod = products.find(p => p.id === id);
+                    if (prod) prod.inStock = !prod.inStock;
+                    renderAdminTable();
+                    renderBuyerProducts();
+                }
+                if (e.target.closest('.delete-product')) {
+                    let id = e.target.closest('.delete-product').dataset.id;
+                    products = products.filter(p => p.id !== id);
+                    renderAdminTable();
+                    renderBuyerProducts();
+                }
+            });
+
+            // Add product
+            document.getElementById('addProductBtn').addEventListener('click', () => {
+                let name = document.getElementById('newName').value;
+                let desc = document.getElementById('newDesc').value;
+                let price = parseFloat(document.getElementById('newPrice').value);
+                let cat = document.getElementById('newCategory').value;
+                let newId = 'prod' + Date.now();
+                products.push({ id: newId, category: cat, name, desc, price, inStock: true });
+                renderAdminTable();
+                renderBuyerProducts();
+            });
+
+            // Cart functions
+            function updateCartDisplay() {
+                let list = document.getElementById('cartItemsList');
+                if (!list) return;
+                if (cart.length === 0) {
+                    list.innerHTML = '<p>Cart empty</p>';
+                    document.getElementById('cartTotal').innerText = 'R 0.00';
+                    return;
+                }
+                let html = '';
+                let total = 0;
+                cart.forEach(item => {
+                    total += item.price * item.quantity;
+                    html += `<div class="cart-item"><span>${item.name} x${item.quantity}</span><span>R ${(item.price * item.quantity).toLocaleString()} <i class="fas fa-trash" style="cursor:pointer;" data-id="${item.id}"></i></span></div>`;
+                });
+                list.innerHTML = html;
+                document.getElementById('cartTotal').innerText = 'R ' + total.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+                list.querySelectorAll('.fa-trash').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        let id = e.target.getAttribute('data-id');
+                        cart = cart.filter(i => i.id !== id);
+                        updateCartDisplay();
+                    });
+                });
+            }
+
+            // Modal triggers
+            document.getElementById('cartIcon').addEventListener('click', () => {
+                updateCartDisplay();
+                document.getElementById('cartModal').style.display = 'flex';
+            });
+            document.getElementById('wishlistIcon').addEventListener('click', () => {
+                let list = document.getElementById('wishlistItemsList');
+                list.innerHTML = wishlist.length ? wishlist.map(id => {
+                    let p = products.find(pr => pr.id === id);
+                    return p ? `<div class="wishlist-item">${p.name} <i class="fas fa-heart" style="color:#ff3b30;"></i></div>` : '';
+                }).join('') : '<p>Empty</p>';
+                document.getElementById('wishlistModal').style.display = 'flex';
+            });
+
+            // Checkout
+            document.getElementById('cartCheckoutBtn').addEventListener('click', () => {
+                if (cart.length === 0) return alert('Cart empty');
+                document.getElementById('cartModal').style.display = 'none';
+                document.getElementById('paymentModal').style.display = 'flex';
+            });
+            document.getElementById('payNowBtn').addEventListener('click', () => {
+                let total = cart.reduce((acc, i) => acc + i.price * i.quantity, 0);
+                orders.push({ items: [...cart], total, date: new Date() });
+                cart = [];
+                updateCartDisplay();
+                document.getElementById('paymentModal').style.display = 'none';
+                alert('Order placed!');
+                if (adminPanel.style.display === 'block') {
+                    renderOrders();
+                    renderAdminTable();
+                }
+            });
+
+            // Close modals
+            document.querySelectorAll('.close-modal').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.closest('.modal-overlay').style.display = 'none';
+                });
+            });
+
+            // Footer links
+            document.getElementById('aboutLink').addEventListener('click', () => document.getElementById('aboutModal').style.display = 'flex');
+            document.getElementById('visionLink').addEventListener('click', () => document.getElementById('visionModal').style.display = 'flex');
+            document.getElementById('missionLink').addEventListener('click', () => document.getElementById('missionModal').style.display = 'flex');
+            document.getElementById('paymentLink').addEventListener('click', () => document.getElementById('paymentModal').style.display = 'flex');
+            document.getElementById('tradeInLink').addEventListener('click', () => document.getElementById('tradeInModal').style.display = 'flex');
+            document.getElementById('userIcon').addEventListener('click', () => document.getElementById('userModal').style.display = 'flex');
+
+            // Initial render
+            renderBuyerProducts();
+        })();
+    </script>
+</body>
+</html>
